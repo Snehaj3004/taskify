@@ -1,0 +1,167 @@
+{% extends 'tasks/base.html' %}
+{% block title %}My Tasks{% endblock %}
+
+{% block content %}
+
+<!-- STATS ROW -->
+<div style="display:grid; grid-template-columns: repeat(4,1fr); gap:1rem; margin-bottom:2rem;">
+  <div class="card" style="text-align:center;">
+    <div style="font-size:2rem; font-weight:700; color:var(--accent);">{{ total }}</div>
+    <div style="color:var(--text-muted); font-size:0.82rem; margin-top:4px; text-transform:uppercase; letter-spacing:.05em;">Total Tasks</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:2rem; font-weight:700; color:var(--red);">{{ incomplete }}</div>
+    <div style="color:var(--text-muted); font-size:0.82rem; margin-top:4px; text-transform:uppercase; letter-spacing:.05em;">Incomplete</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:2rem; font-weight:700; color:var(--yellow);">{{ ongoing }}</div>
+    <div style="color:var(--text-muted); font-size:0.82rem; margin-top:4px; text-transform:uppercase; letter-spacing:.05em;">Ongoing</div>
+  </div>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:2rem; font-weight:700; color:var(--green);">{{ completed }}</div>
+    <div style="color:var(--text-muted); font-size:0.82rem; margin-top:4px; text-transform:uppercase; letter-spacing:.05em;">Completed</div>
+  </div>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+  <div>
+    <h1>My Tasks</h1>
+    <p>Manage and track all your tasks in one place.</p>
+  </div>
+  <a href="{% url 'task_create' %}" class="btn btn-primary">＋ New Task</a>
+</div>
+
+<!-- SEARCH BAR -->
+<form method="get" style="margin-bottom:1.25rem; display:flex; gap:10px;">
+  <!-- keep existing filter when searching -->
+  <input type="hidden" name="status" value="{{ status_filter }}">
+  <input
+    type="text"
+    name="search"
+    value="{{ search_query }}"
+    placeholder="🔍  Search tasks by title or description..."
+    class="form-input"
+    style="flex:1;"
+  />
+  <button type="submit" class="btn btn-primary">Search</button>
+  {% if search_query %}
+    <a href="?status={{ status_filter }}" class="btn btn-secondary">✕ Clear</a>
+  {% endif %}
+</form>
+
+
+<!-- FILTER TABS -->
+<div style="display:flex; gap:8px; margin-bottom:1.5rem; flex-wrap:wrap;">
+  <a href="?search={{ search_query }}&status=all"
+     style="padding:7px 18px; border-radius:20px; font-size:0.85rem; font-weight:500;
+            text-decoration:none; transition:all .15s;
+            {% if status_filter == 'all' %}background:var(--accent); color:#fff;
+            {% else %}background:var(--surface); color:var(--text-muted); border:1px solid var(--border);{% endif %}">
+    All Tasks <span style="opacity:0.7;">({{ total }})</span>
+  </a>
+  <a href="?search={{ search_query }}&status=incomplete"
+     style="padding:7px 18px; border-radius:20px; font-size:0.85rem; font-weight:500;
+            text-decoration:none; transition:all .15s;
+            {% if status_filter == 'incomplete' %}background:var(--accent); color:#fff;
+            {% else %}background:var(--surface); color:var(--text-muted); border:1px solid var(--border);{% endif %}">
+    Incomplete <span style="opacity:0.7;">({{ incomplete }})</span>
+  </a>
+  <a href="?search={{ search_query }}&status=ongoing"
+     style="padding:7px 18px; border-radius:20px; font-size:0.85rem; font-weight:500;
+            text-decoration:none; transition:all .15s;
+            {% if status_filter == 'ongoing' %}background:var(--accent); color:#fff;
+            {% else %}background:var(--surface); color:var(--text-muted); border:1px solid var(--border);{% endif %}">
+    Ongoing <span style="opacity:0.7;">({{ ongoing }})</span>
+  </a>
+  <a href="?search={{ search_query }}&status=completed"
+     style="padding:7px 18px; border-radius:20px; font-size:0.85rem; font-weight:500;
+            text-decoration:none; transition:all .15s;
+            {% if status_filter == 'completed' %}background:var(--accent); color:#fff;
+            {% else %}background:var(--surface); color:var(--text-muted); border:1px solid var(--border);{% endif %}">
+    Completed <span style="opacity:0.7;">({{ completed }})</span>
+  </a>
+</div>
+
+<!-- TASK LIST -->
+{% if tasks %}
+  <div style="display:flex; flex-direction:column; gap:12px;">
+    {% for task in tasks %}
+    <div class="card" style="display:flex; align-items:center; gap:1rem;
+         transition:transform .15s, border-color .15s;
+         {% if task.status == 'completed' %}opacity:0.65;{% endif %}"
+         onmouseover="this.style.transform='translateY(-2px)'; this.style.borderColor='var(--accent)';"
+         onmouseout="this.style.transform=''; this.style.borderColor='var(--border)';">
+
+      <!-- STATUS DOT (click to complete) -->
+      <a href="{% url 'task_mark_complete' task.pk %}"
+         title="Mark as completed"
+         style="flex-shrink:0; width:22px; height:22px; border-radius:50%; border:2px solid;
+                display:flex; align-items:center; justify-content:center; text-decoration:none;
+                transition:all .15s;
+                {% if task.status == 'completed' %}
+                  border-color:var(--green); background:var(--green); color:#fff;
+                {% elif task.status == 'ongoing' %}
+                  border-color:var(--yellow); color:var(--yellow);
+                {% else %}
+                  border-color:var(--border); color:transparent;
+                {% endif %}"
+         onmouseover="this.style.borderColor='var(--green)'; this.style.background='rgba(34,197,94,0.15)';"
+         onmouseout="this.style.background={% if task.status == 'completed' %}'var(--green)'{% else %}'transparent'{% endif %}; this.style.borderColor={% if task.status == 'completed' %}'var(--green)'{% elif task.status == 'ongoing' %}'var(--yellow)'{% else %}'var(--border)'{% endif %};">
+        {% if task.status == 'completed' %}✓{% endif %}
+      </a>
+
+      <!-- TASK CONTENT -->
+      <div style="flex:1; min-width:0;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span style="font-weight:600; font-size:1rem;
+                {% if task.status == 'completed' %}text-decoration:line-through; color:var(--text-muted);{% endif %}">
+            {{ task.title }}
+          </span>
+          <span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span>
+        </div>
+
+        {% if task.description %}
+          <p style="color:var(--text-muted); font-size:0.875rem; margin-top:4px;
+                    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:600px;">
+            {{ task.description }}
+          </p>
+        {% endif %}
+
+        <div style="display:flex; gap:1rem; margin-top:6px; font-size:0.78rem; color:var(--text-muted);">
+          <span>Created: {{ task.created_at|date:"M d, Y" }}</span>
+          {% if task.due_date %}
+            <span style="color:{% if task.status != 'completed' %}var(--yellow){% else %}var(--text-muted){% endif %};">
+              Due: {{ task.due_date|date:"M d, Y" }}
+            </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div style="display:flex; gap:8px; flex-shrink:0;">
+        <a href="{% url 'task_edit' task.pk %}" class="btn btn-secondary btn-sm">✏ Edit</a>
+        <a href="{% url 'task_delete' task.pk %}" class="btn btn-danger btn-sm">✕ Delete</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <!-- EMPTY STATE -->
+  <div class="card" style="text-align:center; padding:4rem 2rem;">
+    <div style="font-size:3.5rem; margin-bottom:1rem;">📋</div>
+    <h3 style="font-size:1.2rem; margin-bottom:8px;">No tasks found</h3>
+    <p style="color:var(--text-muted); margin-bottom:1.5rem;">
+      {% if status_filter != 'all' %}
+        No tasks with status "{{ status_filter }}".
+        <a href="?" style="color:var(--accent);">View all tasks</a>
+      {% else %}
+        You haven't created any tasks yet. Start by adding one.
+      {% endif %}
+    </p>
+    <a href="{% url 'task_create' %}" class="btn btn-primary">＋ Create your first task</a>
+  </div>
+{% endif %}
+
+{% endblock %}
